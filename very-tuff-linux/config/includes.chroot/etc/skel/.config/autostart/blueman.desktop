@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Bluetooth (tray icon)
+Exec=sh -c "sleep 10; exec blueman-applet"
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-enabled=true

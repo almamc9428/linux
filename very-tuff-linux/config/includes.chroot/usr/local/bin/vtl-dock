@@ -1,0 +1,68 @@
+#!/bin/sh
+# macOS-style dock (Plank): bottom-center, zoom + bounce.
+# Defaults are applied ONCE. After that the dock is yours:
+# add/remove apps, change size/theme with right-click > Preferences.
+S="net.launchpad.plank.dock.settings:/net/launchpad/plank/docks/dock1/"
+INIT="$HOME/.config/vtl-dock-init-v2"
+
+# 1. wait for X to have a lit screen, then let XFCE settle
+for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+    xrandr --query 2>/dev/null | grep -q '\*' && break
+    sleep 1
+done
+sleep 3
+
+screen_sig() { xrandr --current 2>/dev/null | md5sum | cut -d' ' -f1; }
+
+active_output() {
+    xrandr --query 2>/dev/null | awk '/ connected/{o=$1} /\*/{print o; exit}'
+}
+
+apply() {
+    OUT=$(active_output)
+    [ -n "$OUT" ] && xrandr --output "$OUT" --primary 2>/dev/null
+    # always follow the lit screen
+    [ -n "$OUT" ] && gsettings set "$S" monitor "$OUT"
+    # defaults only the first time
+    if [ ! -f "$INIT" ]; then
+        H=$(xrandr --query 2>/dev/null | awk -v o="$OUT" '/ connected/{cur=($1==o)} cur && /\*/{split($1,a,"x"); print a[2]; exit}')
+        case "$H" in ''|*[!0-9]*) H=1080 ;; esac
+        SIZE=$((H / 20))
+        [ "$SIZE" -lt 36 ] && SIZE=36
+        [ "$SIZE" -gt 64 ] && SIZE=64
+        gsettings set "$S" icon-size "$SIZE"
+        gsettings set "$S" zoom-enabled true
+        gsettings set "$S" zoom-percent 160
+        THEME=VeryTuff
+        [ -d /usr/share/plank/themes/VeryTuff ] || THEME=Transparent
+        gsettings set "$S" theme "$THEME"
+        gsettings set "$S" position 'bottom'
+        gsettings set "$S" alignment 'center'
+        gsettings set "$S" offset 0
+        gsettings set "$S" hide-mode 'intelligent'
+        gsettings set "$S" dock-items "['firefox.dockitem','thunar.dockitem','terminal.dockitem','steam.dockitem','optimize.dockitem','gaming.dockitem','taskmanager.dockitem','trash.dockitem']" 2>/dev/null
+        mkdir -p "$(dirname "$INIT")"
+        touch "$INIT"
+    fi
+}
+
+start_dock() { apply; plank >/dev/null 2>&1 & }
+
+start_dock
+SIG=$(screen_sig)
+
+# 2. watchdog: restart dock if the screen changes or the dock dies
+while sleep 3; do
+    NEW=$(screen_sig)
+    if [ "$NEW" != "$SIG" ]; then
+        /usr/local/bin/vtl-display-setup extend
+        sleep 1
+        SIG=$(screen_sig)
+        /usr/local/bin/vtl-wallpaper >/dev/null 2>&1 &
+        pkill -x plank
+        sleep 2
+        start_dock
+    elif ! pgrep -x plank >/dev/null; then
+        start_dock
+    fi
+done

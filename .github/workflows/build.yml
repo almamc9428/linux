@@ -1,6 +1,11 @@
 name: Build Very Tuff Linux ISO
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'very-tuff-linux/**'
+      - '.github/workflows/build.yml'
 
 jobs:
   build:
@@ -13,9 +18,6 @@ jobs:
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache
           df -h /
-
-      - name: Unpack project
-        run: tar xzf very-tuff-linux.tar.gz
 
       - name: Build ISO
         run: |

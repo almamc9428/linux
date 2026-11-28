@@ -1,0 +1,11 @@
+#!/bin/sh
+# Pick how screens are used. Used by Optimize My PC.
+case "$1" in
+    external|extend|laptop) ;;
+    *) echo "usage: vtl-screens external|extend|laptop"; exit 1 ;;
+esac
+/usr/local/bin/vtl-display-setup "$1"
+sleep 1
+/usr/local/bin/vtl-wallpaper >/dev/null 2>&1
+pkill -x plank
+exit 0

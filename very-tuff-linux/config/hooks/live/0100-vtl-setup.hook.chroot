@@ -1,0 +1,122 @@
+#!/bin/bash
+# Runs inside the chroot after packages are installed.
+set -e
+
+# ---- 1. VeryTuff-Dark theme: Arc-Dark recolored to neon purple ----
+if [ -d /usr/share/themes/Arc-Dark ]; then
+    rm -rf /usr/share/themes/VeryTuff-Dark
+    cp -a /usr/share/themes/Arc-Dark /usr/share/themes/VeryTuff-Dark
+    find /usr/share/themes/VeryTuff-Dark -type f \
+        \( -name '*.css' -o -name '*.scss' -o -name '*.svg' -o -name '*.xpm' \
+           -o -name 'gtkrc' -o -name 'themerc' -o -name 'index.theme' \) \
+        -exec sed -i \
+            -e 's/Arc-Dark/VeryTuff-Dark/g' \
+            -e 's/#5294e2/#b026ff/gI' \
+            -e 's/#5294E2/#b026ff/g' {} +
+fi
+
+# ---- 2. OS identity ----
+cat > /etc/os-release <<'EOF'
+PRETTY_NAME="Very Tuff Linux 1.0 (IRON)"
+NAME="Very Tuff Linux"
+VERSION_ID="1.0"
+VERSION="1.0 (IRON)"
+VERSION_CODENAME=trixie
+ID=verytuff
+ID_LIKE=debian
+HOME_URL="https://verytuff.example"
+EOF
+echo "Very Tuff Linux 1.0 (IRON) \\n \\l" > /etc/issue
+echo "Very Tuff Linux 1.0 (IRON)" > /etc/issue.net
+
+# ---- 3. Firefox ESR policy ----
+mkdir -p /usr/lib/firefox/distribution /usr/lib/firefox-esr/distribution
+cat > /usr/lib/firefox/distribution/policies.json <<'EOF'
+{
+  "policies": {
+    "DisableTelemetry": true,
+    "DontCheckDefaultBrowser": true,
+    "OverrideFirstRunPage": "",
+    "Homepage": { "URL": "about:home", "StartPage": "homepage" }
+  }
+}
+EOF
+
+# ---- 4. Services / defaults ----
+systemctl enable NetworkManager 2>/dev/null || true
+systemctl enable lightdm 2>/dev/null || true
+systemctl enable bluetooth 2>/dev/null || true
+systemctl enable earlyoom 2>/dev/null || true
+
+# ---- Low RAM: mask services nobody needs on a gaming desktop ----
+for s in avahi-daemon.service avahi-daemon.socket cups.service cups.socket \
+         cups-browsed.service ModemManager.service apt-daily.timer \
+         apt-daily-upgrade.timer man-db.timer e2scrub_all.timer \
+         fstrim.timer motd-news.timer NetworkManager-wait-online.service \
+         systemd-networkd-wait-online.service plymouth-quit-wait.service \
+         lvm2-monitor.service remote-fs.target; do
+    systemctl mask "$s" 2>/dev/null || true
+done
+
+# ---- Low RAM: Firefox with fewer processes, unload idle tabs ----
+for d in /usr/lib/firefox/defaults/pref /usr/lib/firefox-esr/defaults/pref; do
+    mkdir -p "$d"
+    cat > "$d/vtl-lowram.js" <<'EOF'
+pref("dom.ipc.processCount", 2);
+pref("dom.ipc.processCount.webIsolated", 1);
+pref("browser.tabs.unloadOnLowMemory", true);
+pref("browser.cache.memory.capacity", 65536);
+pref("browser.sessionhistory.max_total_viewers", 2);
+pref("browser.sessionstore.interval", 60000);
+pref("extensions.pocket.enabled", false);
+pref("browser.newtabpage.activity-stream.feeds.section.topstories", false);
+pref("browser.newtabpage.activity-stream.feeds.snippets", false);
+EOF
+done
+
+# ---- Low RAM: no accessibility bridge daemons, small RAM-based journal ----
+grep -q NO_AT_BRIDGE /etc/environment 2>/dev/null || echo "NO_AT_BRIDGE=1" >> /etc/environment
+mkdir -p /etc/systemd/journald.conf.d
+cat > /etc/systemd/journald.conf.d/vtl.conf <<'EOF'
+[Journal]
+Storage=volatile
+RuntimeMaxUse=16M
+EOF
+cat > /etc/default/earlyoom <<'EOF'
+EARLYOOM_ARGS="-r 0 -m 8 -s 8 --avoid '(^|/)(Xorg|xfwm4|xfce4-session|xfce4-panel|plank|lightdm)$'"
+EOF
+cp /usr/lib/firefox/distribution/policies.json /usr/lib/firefox-esr/distribution/policies.json
+for b in /usr/bin/firefox /usr/bin/firefox-esr; do
+    [ -x "$b" ] && update-alternatives --install /usr/bin/x-www-browser x-www-browser "$b" 200 \
+        && update-alternatives --set x-www-browser "$b" && break
+done
+update-alternatives --set x-terminal-emulator /usr/bin/xfce4-terminal.wrapper 2>/dev/null || true
+
+# ---- 4a. Plank theme "VeryTuff": no shelf, no border, no line ----
+if [ -f /usr/share/plank/themes/Default/dock.theme ]; then
+    rm -rf /usr/share/plank/themes/VeryTuff
+    mkdir -p /usr/share/plank/themes/VeryTuff
+    cp /usr/share/plank/themes/Default/dock.theme /usr/share/plank/themes/VeryTuff/dock.theme
+    sed -i -E \
+        -e 's/^(FillStartColor|FillEndColor|OuterStrokeColor|InnerStrokeColor)=.*/\1=0;;0;;0;;0/' \
+        -e 's/^LineWidth=.*/LineWidth=0/' \
+        /usr/share/plank/themes/VeryTuff/dock.theme
+fi
+
+# ---- 4b. Desktop icons: apps on the desktop for every new user ----
+mkdir -p /etc/skel/Desktop
+for a in firefox thunar xfce4-terminal steam lutris verytuff-optimize \
+         verytuff-gaming-check xfce4-taskmanager xfce-settings-manager \
+         verytuff-install verytuff-persistence; do
+    if [ -f "/usr/share/applications/$a.desktop" ]; then
+        cp "/usr/share/applications/$a.desktop" /etc/skel/Desktop/
+    fi
+done
+chmod +x /etc/skel/Desktop/*.desktop 2>/dev/null || true
+
+# ---- 5. Permissions on helper scripts ----
+chmod +x /usr/local/bin/vtl-* 2>/dev/null || true
+
+# ---- 6. Cleanup ----
+apt-get clean
+rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*

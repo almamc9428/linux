@@ -1,0 +1,19 @@
+#!/bin/bash
+# Disk installer (Calamares) - best effort: a missing package never breaks the ISO.
+set +e
+export DEBIAN_FRONTEND=noninteractive
+apt-get update
+
+for p in calamares calamares-settings-debian \
+         grub-efi-amd64-bin grub-pc-bin grub-common grub2-common \
+         grub-efi-amd64-signed shim-signed efibootmgr os-prober \
+         cryptsetup dosfstools e2fsprogs ntfs-3g parted gdisk rsync; do
+    apt-get install -y "$p" || echo "[IRON] skipped $p"
+done
+
+# Rebrand the installer
+B=/etc/calamares/branding/debian/branding.desc
+if [ -f "$B" ]; then
+    sed -i -e 's/Debian GNU\/Linux/Very Tuff Linux/g' -e 's/Debian/Very Tuff Linux/g' "$B"
+fi
+exit 0

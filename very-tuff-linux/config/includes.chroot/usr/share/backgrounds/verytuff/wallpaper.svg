@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#06060c"/>
+      <stop offset="1" stop-color="#150a22"/>
+    </linearGradient>
+    <radialGradient id="purple" cx="0.72" cy="0.3" r="0.6">
+      <stop offset="0" stop-color="#a020ff" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#a020ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="red" cx="0.25" cy="0.78" r="0.55">
+      <stop offset="0" stop-color="#ff1744" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#ff1744" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="neon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff1744"/>
+      <stop offset="1" stop-color="#b026ff"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="60"/>
+    </filter>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#bg)"/>
+  <rect width="1920" height="1080" fill="url(#purple)"/>
+  <rect width="1920" height="1080" fill="url(#red)"/>
+
+  <!-- Win11-style bloom ribbons -->
+  <g filter="url(#soft)" opacity="0.8">
+    <path d="M-100 900 C 400 500, 800 1000, 1300 560 S 1900 300, 2100 200" stroke="#ff1744" stroke-width="150" fill="none"/>
+    <path d="M-100 300 C 300 700, 900 200, 1400 600 S 1800 900, 2100 760" stroke="#8e24ff" stroke-width="130" fill="none"/>
+  </g>
+  <g opacity="0.9">
+    <path d="M-100 900 C 400 500, 800 1000, 1300 560 S 1900 300, 2100 200" stroke="#ff4d6d" stroke-width="3" fill="none"/>
+    <path d="M-100 300 C 300 700, 900 200, 1400 600 S 1800 900, 2100 760" stroke="#c77dff" stroke-width="3" fill="none"/>
+  </g>
+
+  <!-- Center emblem -->
+  <g transform="translate(960 470)">
+    <polygon points="-120,-110 -50,-110 0,40 50,-110 120,-110 30,110 -30,110" fill="none" stroke="url(#neon)" stroke-width="22" stroke-linejoin="round" filter="url(#glow)"/>
+    <polygon points="-120,-110 -50,-110 0,40 50,-110 120,-110 30,110 -30,110" fill="none" stroke="url(#neon)" stroke-width="10" stroke-linejoin="round"/>
+  </g>
+  <text x="960" y="700" text-anchor="middle" font-family="Noto Sans, DejaVu Sans, sans-serif" font-weight="800" font-size="84" letter-spacing="22" fill="#ffffff">VERY TUFF</text>
+  <text x="960" y="755" text-anchor="middle" font-family="Noto Sans, DejaVu Sans, sans-serif" font-size="28" letter-spacing="14" fill="#c77dff">LINUX  //  IRON</text>
+</svg>

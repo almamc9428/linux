@@ -1,0 +1,26 @@
+#!/bin/bash
+# Change your password (simple window).
+ROOT=/usr/local/bin/vtl-optimize-root
+SEP=$'\x1f'
+
+OUT=$(zenity --forms --title="Change password" --width=380 \
+    --text="Choose a new password for user: $USER" \
+    --separator="$SEP" \
+    --add-password="New password" \
+    --add-password="Repeat new password") || exit 0
+
+IFS="$SEP" read -r P1 P2 <<<"$OUT"
+
+if [ -z "$P1" ]; then
+    zenity --error --text="Password can not be empty."; exit 1
+fi
+if [ "$P1" != "$P2" ]; then
+    zenity --error --text="The two passwords are not the same."; exit 1
+fi
+
+# pkexec asks for the CURRENT password (live default: live), then the new one is set
+if printf '%s\n' "$P1" | pkexec "$ROOT" passwd; then
+    zenity --info --text="Password changed.\n\nOn the live USB it goes back to 'live' after a reboot."
+else
+    zenity --error --text="Could not change the password."
+fi

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=This PC
+Comment=Drives and devices
+Exec=thunar computer:///
+Icon=computer
+Terminal=false
+Categories=System;

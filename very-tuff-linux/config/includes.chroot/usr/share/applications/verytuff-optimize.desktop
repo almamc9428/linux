@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Optimize My PC
+Comment=Clean junk, gaming mode, battery saver, fast mode
+Exec=/usr/local/bin/vtl-optimize
+Icon=preferences-system-performance
+Terminal=false
+Categories=System;Settings;

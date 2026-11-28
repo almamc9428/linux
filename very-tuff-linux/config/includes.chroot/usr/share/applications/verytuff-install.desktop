@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install Very Tuff Linux
+Comment=Install to the computer's disk
+Exec=sh -c "pkexec calamares || sudo calamares"
+Icon=system-software-install
+Terminal=false
+Categories=System;

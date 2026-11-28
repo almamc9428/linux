@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Gaming Check
+Comment=Test Vulkan, OpenGL, GameMode and MangoHud
+Exec=xfce4-terminal --hold -e /usr/local/bin/vtl-gaming-check
+Icon=applications-games
+Terminal=false
+Categories=Game;System;

@@ -1,0 +1,12 @@
+#!/bin/sh
+# Remove the dock's visible line/border on the CURRENT session (no rebuild needed).
+S="net.launchpad.plank.dock.settings:/net/launchpad/plank/docks/dock1/"
+T="$HOME/.local/share/plank/themes/VeryTuff"
+mkdir -p "$T"
+cp /usr/share/plank/themes/Default/dock.theme "$T/dock.theme"
+sed -i -E \
+    -e 's/^(FillStartColor|FillEndColor|OuterStrokeColor|InnerStrokeColor)=.*/\1=0;;0;;0;;0/' \
+    -e 's/^LineWidth=.*/LineWidth=0/' "$T/dock.theme"
+gsettings set "$S" theme VeryTuff
+pkill -x plank
+exit 0

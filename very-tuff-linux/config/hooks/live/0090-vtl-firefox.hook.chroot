@@ -1,0 +1,32 @@
+#!/bin/bash
+# Install regular Firefox from Mozilla's official apt repo (falls back to Debian ESR).
+set +e
+export DEBIAN_FRONTEND=noninteractive
+
+install -d -m 0755 /etc/apt/keyrings
+if curl -fsSL https://packages.mozilla.org/apt/repo-signing-key.gpg -o /etc/apt/keyrings/packages.mozilla.org.asc; then
+    cat > /etc/apt/sources.list.d/mozilla.sources <<'EOF'
+Types: deb
+URIs: https://packages.mozilla.org/apt
+Suites: mozilla
+Components: main
+Signed-By: /etc/apt/keyrings/packages.mozilla.org.asc
+EOF
+    cat > /etc/apt/preferences.d/mozilla <<'EOF'
+Package: *
+Pin: origin packages.mozilla.org
+Pin-Priority: 1000
+EOF
+    apt-get update
+    apt-get install -y firefox && FF_OK=1
+fi
+
+if [ -z "$FF_OK" ]; then
+    echo "[IRON] Mozilla repo failed, using Debian Firefox ESR"
+    rm -f /etc/apt/sources.list.d/mozilla.sources /etc/apt/preferences.d/mozilla
+    apt-get update
+    apt-get install -y firefox-esr
+    ln -sf firefox-esr.desktop /usr/share/applications/firefox.desktop
+    ln -sf /usr/bin/firefox-esr /usr/local/bin/firefox
+fi
+exit 0

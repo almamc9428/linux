@@ -1,0 +1,31 @@
+#!/bin/sh
+# live-build configuration for Very Tuff Linux (IRON)
+# BOOTLOADERS can be overridden, e.g. BOOTLOADERS="syslinux,grub-efi" ./build.sh
+set -e
+
+lb config noauto \
+    --mode debian \
+    --distribution trixie \
+    --architectures amd64 \
+    --archive-areas "main contrib non-free non-free-firmware" \
+    --parent-archive-areas "main contrib non-free non-free-firmware" \
+    --debian-installer none \
+    --binary-images iso-hybrid \
+    --bootloaders "${BOOTLOADERS:-grub-pc,grub-efi}" \
+    --linux-flavours amd64 \
+    --linux-packages "linux-image linux-headers" \
+    --security true \
+    --updates true \
+    --apt-indices false \
+    --apt-recommends true \
+    --firmware-chroot true \
+    --memtest none \
+    --win32-loader false \
+    --checksums sha256 \
+    --chroot-squashfs-compression-type zstd \
+    --iso-application "Very Tuff Linux" \
+    --iso-publisher "Very Tuff Linux Project (IRON)" \
+    --iso-volume "VERY_TUFF" \
+    --image-name "very-tuff-linux" \
+    --bootappend-live "boot=live components quiet loglevel=3 nowatchdog zswap.enabled=0 persistence persistence-media=removable-usb username=tuff user-fullname=Tuff hostname=verytuff locales=en_US.UTF-8 timezone=Europe/Budapest keyboard-layouts=hu" \
+    "${@}"

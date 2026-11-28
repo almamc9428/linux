@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Keep My Files on USB
+Comment=Save your files and settings on this USB stick
+Exec=/usr/local/bin/vtl-persistence
+Icon=drive-removable-media-usb
+Terminal=false
+Categories=System;Settings;

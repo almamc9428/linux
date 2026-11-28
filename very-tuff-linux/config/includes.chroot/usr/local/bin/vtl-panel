@@ -1,0 +1,16 @@
+#!/bin/sh
+# Move the top bar (with the V start button) to the top or bottom.
+# Usage: vtl-panel top|bottom
+SG="net.launchpad.plank.dock.settings:/net/launchpad/plank/docks/dock1/"
+P=/panels/panel-1
+case "$1" in
+    top)    POS="p=6;x=0;y=0";  DOCK="intelligent" ;;
+    bottom) POS="p=10;x=0;y=0"; DOCK="auto" ;;
+    *) echo "usage: vtl-panel top|bottom"; exit 1 ;;
+esac
+xfconf-query -c xfce4-panel -p "$P/position" -n -t string -s "$POS"
+xfconf-query -c xfce4-panel -p "$P/position-locked" -n -t bool -s false
+# dock slides in from the bottom edge when the bar is at the bottom, so they don't overlap
+gsettings set "$SG" hide-mode "$DOCK"
+xfce4-panel -r >/dev/null 2>&1 &
+exit 0

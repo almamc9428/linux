@@ -1,0 +1,39 @@
+#!/bin/sh
+# Screen layout. Runs as root when X starts (LightDM) and again on plug/unplug.
+#   - external monitor connected: monitor = main screen (1080p max),
+#     laptop panel = extra screen on its LEFT (extend, not mirror)
+#   - nothing external: laptop panel only
+# Usage: vtl-display-setup [auto|extend|external|laptop]
+MODE="${1:-extend}"
+Q=$(xrandr --query 2>/dev/null) || exit 0
+
+INT=""; EXT=""
+for o in $(echo "$Q" | awk '/ connected/{print $1}'); do
+    case "$o" in
+        eDP*|LVDS*|DSI*) INT="$o" ;;
+        *) [ -z "$EXT" ] && EXT="$o" ;;
+    esac
+done
+
+has1080() {
+    echo "$Q" | awk -v o="$1" '/ connected/{cur=($1==o)} cur && $1=="1920x1080"{f=1} END{exit !f}'
+}
+
+if [ -z "$EXT" ]; then
+    [ -n "$INT" ] && xrandr --output "$INT" --auto --scale 1x1 --primary
+    exit 0
+fi
+
+if has1080 "$EXT"; then M="--mode 1920x1080"; else M="--auto"; fi
+
+if [ -z "$INT" ]; then
+    xrandr --output "$EXT" $M --scale 1x1 --primary
+    exit 0
+fi
+
+case "$MODE" in
+    external) xrandr --output "$INT" --off --output "$EXT" $M --scale 1x1 --primary ;;
+    laptop)   xrandr --output "$EXT" --off --output "$INT" --auto --scale 1x1 --primary ;;
+    *)        xrandr --output "$INT" --auto --scale 1x1 --output "$EXT" $M --scale 1x1 --primary --right-of "$INT" ;;
+esac
+exit 0

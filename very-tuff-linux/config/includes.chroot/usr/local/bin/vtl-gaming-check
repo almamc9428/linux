@@ -1,0 +1,16 @@
+#!/bin/bash
+# Very Tuff Linux gaming stack diagnostic
+echo "=== Very Tuff Linux: Gaming Check ==="
+echo; echo "--- OpenGL ---"
+glxinfo -B 2>/dev/null | head -12 || echo "glxinfo unavailable"
+echo; echo "--- Vulkan ---"
+vulkaninfo --summary 2>/dev/null | head -30 || echo "No Vulkan device found"
+echo; echo "--- GameMode ---"
+gamemoded -t 2>&1 | tail -5
+echo; echo "--- MangoHud ---"
+mangohud --version 2>&1 | head -1
+echo
+echo "Usage in Steam/Lutris launch options:"
+echo "  gamemoderun mangohud %command%"
+echo
+read -rp "Press Enter to close..."

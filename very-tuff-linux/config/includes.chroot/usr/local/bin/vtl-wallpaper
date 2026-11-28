@@ -1,0 +1,20 @@
+#!/bin/sh
+# Apply Very Tuff wallpaper to every screen, then rebuild the desktop layer
+# so no leftover wallpaper edge from a removed/disabled screen stays behind.
+W=/usr/share/backgrounds/verytuff/wallpaper.png
+sleep 2
+for m in $(xrandr --query 2>/dev/null | awk '/ connected/{print $1}'); do
+    P="/backdrop/screen0/monitor$m/workspace0"
+    xfconf-query -c xfce4-desktop -p "$P/last-image" -n -t string -s "$W"
+    xfconf-query -c xfce4-desktop -p "$P/image-style" -n -t int -s 5
+done
+for P in /backdrop/screen0/monitor0/workspace0 /backdrop/screen0/monitorVirtual-1/workspace0; do
+    xfconf-query -c xfce4-desktop -p "$P/last-image" -n -t string -s "$W"
+    xfconf-query -c xfce4-desktop -p "$P/image-style" -n -t int -s 5
+done
+xfdesktop --reload >/dev/null 2>&1 || {
+    xfdesktop --quit >/dev/null 2>&1
+    sleep 1
+    nohup xfdesktop >/dev/null 2>&1 &
+}
+exit 0

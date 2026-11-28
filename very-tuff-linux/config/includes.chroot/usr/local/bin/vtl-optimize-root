@@ -1,0 +1,45 @@
+#!/bin/sh
+# Root helper for vtl-optimize. Only fixed actions are allowed.
+set -u
+case "${1:-}" in
+    clean)
+        apt-get clean >/dev/null 2>&1
+        journalctl --vacuum-size=50M >/dev/null 2>&1
+        rm -rf /var/tmp/* 2>/dev/null
+        ;;
+    gov)
+        case "${2:-}" in
+            performance|powersave) G="$2" ;;
+            normal)
+                if grep -q schedutil /sys/devices/system/cpu/cpu0/cpufreq/scaling_available_governors 2>/dev/null; then
+                    G=schedutil
+                else
+                    G=powersave
+                fi ;;
+            *) exit 1 ;;
+        esac
+        for f in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
+            [ -w "$f" ] && echo "$G" > "$f"
+        done
+        ;;
+    passwd)
+        # changes ONLY the password of the user who asked (via pkexec)
+        U=$(getent passwd "${PKEXEC_UID:-}" | cut -d: -f1)
+        [ -n "$U" ] || exit 1
+        IFS= read -r PW
+        [ -n "$PW" ] || exit 1
+        printf '%s:%s\n' "$U" "$PW" | chpasswd
+        ;;
+    autologin)
+        U=$(getent passwd "${PKEXEC_UID:-}" | cut -d: -f1)
+        [ -n "$U" ] || exit 1
+        F=/etc/lightdm/lightdm.conf.d/60-vtl-autologin.conf
+        case "${2:-}" in
+            on)  printf '[Seat:*]\nautologin-user=%s\nautologin-user-timeout=0\n' "$U" > "$F" ;;
+            off) printf '[Seat:*]\nautologin-user=\n' > "$F" ;;
+            *) exit 1 ;;
+        esac
+        ;;
+    *) exit 1 ;;
+esac
+exit 0

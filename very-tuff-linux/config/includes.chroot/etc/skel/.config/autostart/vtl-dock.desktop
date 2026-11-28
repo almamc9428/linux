@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Very Tuff Dock
+Exec=/usr/local/bin/vtl-dock
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-enabled=true

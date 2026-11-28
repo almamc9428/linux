@@ -1,0 +1,109 @@
+#!/bin/bash
+# Very Tuff Optimizer - simple "Optimize my PC" menu
+ROOT=/usr/local/bin/vtl-optimize-root
+SG="net.launchpad.plank.dock.settings:/net/launchpad/plank/docks/dock1/"
+
+info() { zenity --info --no-wrap --title="Very Tuff Optimizer" --text="$1"; }
+# set a window-manager flag (creates it if missing). NEVER turn compositing off:
+# the dock needs it to stay transparent.
+wm() { xfconf-query -c xfwm4 -p "/general/$1" -n -t bool -s "$2"; }
+
+while true; do
+    CHOICE=$(zenity --list --title="Very Tuff Optimizer" --width=560 --height=520 \
+        --text="Pick what to do:" \
+        --column=ID --column="Action" --column="What it does" \
+        --hide-column=1 --print-column=1 \
+        clean    "Clean junk"            "Removes cache, old logs, trash. Frees disk space." \
+        game     "Gaming mode: ON"       "Max CPU speed, shadows off, fullscreen games get full speed." \
+        gameoff  "Gaming mode: OFF"      "Back to normal speed and effects." \
+        saver    "Battery saver"         "Slower CPU, longer battery." \
+        fast     "Fast mode"             "Lighter effects: no zoom, no shadows. Dock stays clear." \
+        pretty   "Pretty mode"           "Shadows and dock zoom back on." \
+        lite     "Lite mode: ON"         "Dock and effects off. Saves the most RAM (about 100 MB)." \
+        liteoff  "Lite mode: OFF"        "Dock and effects back on." \
+        persist  "Keep my files on USB"  "Save files, password and settings on this USB." \
+        install  "Install to disk"       "Install Very Tuff Linux on this computer." \
+        passwd   "Change password"       "Set a new login password." \
+        autoon   "Auto-login: ON"        "Skip the login screen." \
+        autooff  "Auto-login: OFF"       "Ask for the password at start." \
+        bartop   "Top bar: at the top"   "Put the bar with the V button on top." \
+        barbot   "Top bar: at the bottom" "Put the bar with the V button at the bottom." \
+        dockset  "Dock settings"         "Change dock size, zoom, theme, position." \
+        dockrst  "Dock: reset"           "Put the dock back to the default apps and look." \
+        scrext   "Screens: external only" "Use the big monitor, laptop screen off." \
+        scrx     "Screens: extend"       "Monitor + laptop screen side by side." \
+        scrlap   "Screens: laptop only"  "Laptop screen only." \
+        startup  "Startup apps"          "Stop apps from opening at login." \
+        monitor  "See what is slow"      "Open Task Manager to close heavy apps." \
+        check    "Gaming check"          "Test Vulkan, GameMode, MangoHud.") || exit 0
+
+    case "$CHOICE" in
+        clean)
+            before=$(df --output=avail -k / | tail -1)
+            pkexec "$ROOT" clean
+            rm -rf "$HOME"/.cache/thumbnails/* "$HOME"/.local/share/Trash/files/* "$HOME"/.local/share/Trash/info/* 2>/dev/null
+            after=$(df --output=avail -k / | tail -1)
+            info "Done. Freed about $(( (after - before) / 1024 )) MB."
+            ;;
+        game)
+            pkexec "$ROOT" gov performance
+            wm use_compositing true
+            wm unredirect_overlays true
+            wm show_frame_shadow false
+            wm show_popup_shadow false
+            info "Gaming mode ON.\nCPU on max speed. Fullscreen games skip the desktop effects.\n\nTip: in Steam/Lutris launch options use:\ngamemoderun mangohud %command%"
+            ;;
+        gameoff)
+            pkexec "$ROOT" gov normal
+            wm show_frame_shadow true
+            wm show_popup_shadow true
+            info "Gaming mode OFF. Back to normal."
+            ;;
+        saver)
+            pkexec "$ROOT" gov powersave
+            info "Battery saver ON."
+            ;;
+        fast)
+            wm use_compositing true
+            wm show_frame_shadow false
+            wm show_popup_shadow false
+            gsettings set "$SG" zoom-enabled false
+            info "Fast mode ON. Lighter effects. The dock stays transparent."
+            ;;
+        pretty)
+            wm use_compositing true
+            wm show_frame_shadow true
+            wm show_popup_shadow true
+            gsettings set "$SG" zoom-enabled true
+            info "Pretty mode ON."
+            ;;
+        persist)  /usr/local/bin/vtl-persistence ;;
+        install)  gtk-launch verytuff-install.desktop 2>/dev/null || info "Installer not found in this build." ;;
+        passwd)   /usr/local/bin/vtl-passwd ;;
+        autoon)   pkexec "$ROOT" autologin on;  info "Auto-login ON (from the next start)." ;;
+        autooff)  pkexec "$ROOT" autologin off; info "Auto-login OFF. You type the password at start." ;;
+        bartop)   vtl-panel top ;;
+        barbot)   vtl-panel bottom; info "Bar moved to the bottom.\nThe dock now hides and slides up when you touch the bottom edge.\n\nIf the bar vanished: pick 'Top bar: at the top'." ;;
+        lite)
+            pkill -f 'bin/vtl-dock$'
+            pkill -x plank
+            pkill -x blueman-applet
+            wm use_compositing false
+            info "Lite mode ON.\nDock and window effects are off.\nUse the Start menu for apps.\n\nTurn it off with: Lite mode: OFF"
+            ;;
+        liteoff)
+            wm use_compositing true
+            nohup /usr/local/bin/vtl-dock >/dev/null 2>&1 &
+            nohup blueman-applet >/dev/null 2>&1 &
+            info "Lite mode OFF. The dock comes back in about 10 seconds."
+            ;;
+        dockset)  plank --preferences ;;
+        dockrst)  vtl-dock-reset; info "Dock reset. It comes back in a few seconds." ;;
+        scrext)   vtl-screens external ;;
+        scrx)     vtl-screens extend ;;
+        scrlap)   vtl-screens laptop ;;
+        startup)  xfce4-session-settings ;;
+        monitor)  xfce4-taskmanager ;;
+        check)    xfce4-terminal --hold -e /usr/local/bin/vtl-gaming-check ;;
+    esac
+done

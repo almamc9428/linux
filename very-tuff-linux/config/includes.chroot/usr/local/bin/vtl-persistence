@@ -1,0 +1,18 @@
+#!/bin/bash
+# Make the USB keep your files, settings, password and dock between restarts.
+ROOT=/usr/local/bin/vtl-persistence-root
+
+zenity --question --width=460 --title="Keep my files on this USB" \
+  --ok-label="Set it up" --cancel-label="Cancel" \
+  --text="This uses the EMPTY space left on the USB stick you booted from.\n\nAfter a restart, these stay saved:\n  - your files\n  - your password and settings\n  - the dock and apps you installed\n\nNothing on your computer's disk is touched.\nYour Windows files on the USB's other partition (if any) are not changed.\n\nContinue?" || exit 0
+
+pkexec "$ROOT"
+case $? in
+    0) zenity --info --width=420 --text="Done!\n\nRestart the computer with the USB in and pick the first menu entry. From then on, everything you do is saved on the USB." ;;
+    2) zenity --error --text="This only works when Very Tuff is running from the USB stick." ;;
+    3) zenity --error --text="Very Tuff is not running from a USB stick, so nothing was changed." ;;
+    4) zenity --info  --text="Already set up. Your files are saved on this USB." ;;
+    5) zenity --error --text="Unknown disk layout on this USB. Nothing was changed." ;;
+    7) zenity --error --text="No free space left on the USB, or it could not be changed.\nUse a bigger USB stick (8 GB or more)." ;;
+    *) zenity --warning --width=420 --text="The new space is made, but Linux can not see it yet.\n\nRestart with the USB in, then run 'Keep my files' again." ;;
+esac

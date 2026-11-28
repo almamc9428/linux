@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Dock Settings
+Comment=Change dock size, zoom, theme, position
+Exec=plank --preferences
+Icon=preferences-desktop
+Terminal=false
+Categories=Settings;

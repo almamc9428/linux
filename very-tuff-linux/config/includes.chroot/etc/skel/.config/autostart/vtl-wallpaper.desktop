@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Very Tuff Wallpaper
+Exec=/usr/local/bin/vtl-wallpaper
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-enabled=true

@@ -1,0 +1,11 @@
+#!/bin/sh
+# Put the dock back to the Very Tuff defaults.
+S="net.launchpad.plank.dock.settings:/net/launchpad/plank/docks/dock1/"
+pkill -x plank
+gsettings reset-recursively "$S" 2>/dev/null
+rm -f "$HOME/.config/vtl-dock-init-v2"
+rm -rf "$HOME/.config/plank/dock1/launchers"
+mkdir -p "$HOME/.config/plank/dock1"
+cp -a /etc/skel/.config/plank/dock1/launchers "$HOME/.config/plank/dock1/"
+# the dock watchdog (vtl-dock) restarts plank and re-applies defaults
+exit 0
